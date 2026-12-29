@@ -51,6 +51,7 @@ private:
     void setBusy(bool busy);
 
     FileDropLineEdit* m_filePath = nullptr;
+    QLineEdit* m_outputFileName = nullptr;
     QPushButton* m_browseButton = nullptr;
     QPushButton* m_convertButton = nullptr;
     QProgressBar* m_progressBar = nullptr;

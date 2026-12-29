@@ -96,8 +96,10 @@ QStringList formatHcInspvatzcbBody(const QByteArray& frame)
     fields.append(formatDouble(readDouble(frame, 40), 8));
     appendFloatRange(fields, frame, 48, 64, 3);
     appendFloatRange(fields, frame, 68, 76, 2);
-    appendFloatRange(fields, frame, 80, 124, 3);
-    appendFloatRange(fields, frame, 128, 148, 3);
+    appendFloatRange(fields, frame, 80, 112, 3);
+    appendFloatRange(fields, frame, 116, 124, 5);
+    appendFloatRange(fields, frame, 128, 136, 5);
+    appendFloatRange(fields, frame, 140, 148, 3);
 
     fields.append(formatStat(frame, 152));
     fields.append(formatFloat(readFloat(frame, 154), 1));
@@ -108,7 +110,8 @@ QStringList formatHcInspvatzcbBody(const QByteArray& frame)
     fields.append(QString::number(readU16(frame, 168)));
     fields.append(QString::number(readU16(frame, 170)));
 
-    appendFloatRange(fields, frame, 172, 216, 3);
+    appendFloatRange(fields, frame, 172, 204, 5);
+    appendFloatRange(fields, frame, 208, 216, 3);
     appendFloatRange(fields, frame, 220, 232, 4);
     appendFloatRange(fields, frame, 236, 272, 3);
     fields.append(QStringLiteral("0"));
@@ -152,8 +155,10 @@ QStringList formatHcInspvatBody(const QByteArray& frame)
     fields.append(formatDouble(readDouble(frame, 40), 8));
     appendFloatRange(fields, frame, 48, 64, 3);
     appendFloatRange(fields, frame, 68, 76, 2);
-    appendFloatRange(fields, frame, 80, 124, 3);
-    appendFloatRange(fields, frame, 128, 148, 3);
+    appendFloatRange(fields, frame, 80, 112, 3);
+    appendFloatRange(fields, frame, 116, 124, 5);
+    appendFloatRange(fields, frame, 128, 136, 5);
+    appendFloatRange(fields, frame, 140, 148, 3);
     fields.append(formatStat(frame, 152));
     fields.append(formatFloat(readFloat(frame, 154), 1));
     fields.append(QString::number(readU16(frame, 158)));
@@ -162,7 +167,7 @@ QStringList formatHcInspvatBody(const QByteArray& frame)
     fields.append(formatFloat(readFloat(frame, 164), 4));
     fields.append(QString::number(readU16(frame, 168)));
     fields.append(QString::number(readU16(frame, 170)));
-    appendFloatRange(fields, frame, 172, 180, 3);
+    appendFloatRange(fields, frame, 172, 180, 5);
     fields.append(QString::number(static_cast<quint8>(frame.at(184))));
     appendUCharRange(fields, frame, 185, 3);
     return fields;
@@ -190,7 +195,8 @@ QStringList formatHcRawImuBody(const QByteArray& frame)
     fields.reserve(12);
     fields.append(QString::number(readU16(frame, 22)));
     fields.append(formatDouble(readDouble(frame, 24), 3));
-    appendFloatRange(fields, frame, 32, 56, 3);
+    appendFloatRange(fields, frame, 32, 52, 5);
+    fields.append(formatFloat(readFloat(frame, 56), 3));
     fields.append(QString::number(static_cast<quint8>(frame.at(60))));
     fields.append(formatFloat(static_cast<float>(readI16(frame, 61)) * 0.01F, 2));
     fields.append(QString::number(static_cast<quint8>(frame.at(63))));
@@ -206,6 +212,8 @@ QString asciiTag(quint16 messageId)
         return QStringLiteral("HCINSPVATA");
     case 0x0103:
         return QStringLiteral("HCRAWODOA");
+    case 0x0102:
+        return QStringLiteral("HCRAWIMUIA");
     case 0x0107:
         return QStringLiteral("HCRAWIMUA");
     case 0x0108:
@@ -226,6 +234,7 @@ int expectedBodySize(quint16 messageId)
         return 166;
     case 0x0103:
         return 20;
+    case 0x0102:
     case 0x0107:
     case 0x0108:
         return 42;
@@ -245,6 +254,7 @@ QStringList formatBody(quint16 messageId, const QByteArray& frame)
         return formatHcInspvatBody(frame);
     case 0x0103:
         return formatHcRawOdoBody(frame);
+    case 0x0102:
     case 0x0107:
     case 0x0108:
         return formatHcRawImuBody(frame);

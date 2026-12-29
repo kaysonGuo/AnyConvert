@@ -117,6 +117,17 @@ MainWindow::MainWindow(QWidget* parent)
     fileRow->addWidget(m_browseButton);
     fileLayout->addLayout(fileRow);
 
+    auto* outputRow = new QHBoxLayout();
+    outputRow->setSpacing(10);
+    auto* outputLabel = new QLabel(QStringLiteral("输出文件名"), fileCard);
+    m_outputFileName = new QLineEdit(fileCard);
+    m_outputFileName->setPlaceholderText(QStringLiteral("默认使用源文件名.asc"));
+    m_outputFileName->setToolTip(
+        QStringLiteral("输出到源文件所在目录；未填写 .asc 后缀时会自动追加"));
+    outputRow->addWidget(outputLabel);
+    outputRow->addWidget(m_outputFileName, 1);
+    fileLayout->addLayout(outputRow);
+
     m_fileInfoLabel = new QLabel(QStringLiteral("尚未选择文件"), fileCard);
     m_fileInfoLabel->setObjectName(QStringLiteral("mutedLabel"));
     fileLayout->addWidget(m_fileInfoLabel);
@@ -174,7 +185,7 @@ MainWindow::MainWindow(QWidget* parent)
     root->addWidget(m_resultsTable, 1);
 
     auto* footer = new QLabel(
-        QStringLiteral("HC Header：22 字节  ·  小端序  ·  识别 8 种消息 ID  ·  支持 6 种 ASC 转换及 CRC32 校验"),
+        QStringLiteral("HC Header：22 字节  ·  小端序  ·  识别 9 种消息 ID  ·  支持 7 种 ASC 转换及 CRC32 校验"),
         central);
     footer->setObjectName(QStringLiteral("footer"));
     root->addWidget(footer);
@@ -247,6 +258,8 @@ void MainWindow::browseForFile()
 void MainWindow::importFile(const QString& path)
 {
     m_filePath->setText(path);
+    m_outputFileName->setText(
+        QFileInfo(path).completeBaseName() + QStringLiteral(".asc"));
     QTimer::singleShot(0, this, [this]() {
         scanSelectedFile();
     });
@@ -274,7 +287,7 @@ void MainWindow::scanSelectedFile()
     setBusy(true);
 
     m_conversionRunning = false;
-    m_worker = new ScanWorker(path, false, {}, this);
+    m_worker = new ScanWorker(path, false, {}, {}, this);
     connect(m_worker, &ScanWorker::progressUpdated, this,
             [this](qint64 bytesRead, qint64 totalBytes) {
                 const int percent = totalBytes > 0
@@ -351,6 +364,29 @@ void MainWindow::startConversion()
         return;
     }
 
+    QString outputFileName = m_outputFileName->text().trimmed();
+    const QString invalidCharacters = QStringLiteral("<>:\"/\\|?*");
+    bool hasInvalidCharacter = false;
+    for (const QChar character : invalidCharacters) {
+        if (outputFileName.contains(character)) {
+            hasInvalidCharacter = true;
+            break;
+        }
+    }
+    if (outputFileName.isEmpty() || outputFileName == QStringLiteral(".")
+        || outputFileName == QStringLiteral("..")
+        || QFileInfo(outputFileName).fileName() != outputFileName
+        || hasInvalidCharacter || outputFileName.endsWith(QLatin1Char('.'))
+        || outputFileName.endsWith(QLatin1Char(' '))) {
+        QMessageBox::warning(
+            this, QStringLiteral("输出文件名无效"),
+            QStringLiteral("请输入有效的文件名，不要包含路径或 Windows 文件名不支持的字符。"));
+        return;
+    }
+    if (!outputFileName.endsWith(QStringLiteral(".asc"), Qt::CaseInsensitive)) {
+        outputFileName += QStringLiteral(".asc");
+    }
+
     if (m_worker) {
         m_worker->wait();
         delete m_worker;
@@ -361,7 +397,8 @@ void MainWindow::startConversion()
     m_conversionRunning = true;
     setBusy(true);
 
-    m_worker = new ScanWorker(m_filePath->text().trimmed(), true, selectedIds, this);
+    m_worker = new ScanWorker(
+        m_filePath->text().trimmed(), true, selectedIds, outputFileName, this);
     connect(m_worker, &ScanWorker::progressUpdated, this,
             [this](qint64 bytesRead, qint64 totalBytes) {
                 const int percent = totalBytes > 0
@@ -445,6 +482,7 @@ void MainWindow::showConversionResults(const hc::ScanResult& result)
 void MainWindow::setBusy(bool busy)
 {
     m_filePath->setEnabled(!busy);
+    m_outputFileName->setEnabled(!busy);
     m_browseButton->setEnabled(!busy);
     m_convertButton->setEnabled(!busy && m_hasScanResult);
 }

@@ -23,6 +23,7 @@ bool isKnownMessageId(quint16 messageId)
 {
     switch (messageId) {
     case 0x0101:
+    case 0x0102:
     case 0x0107:
     case 0x0108:
     case 0x0103:
@@ -50,6 +51,8 @@ QString protocolName(quint16 messageId)
     switch (messageId) {
     case 0x0101:
         return QStringLiteral("HCRAWGNSSPVATB");
+    case 0x0102:
+        return QStringLiteral("HCRAWIMUIB");
     case 0x0107:
         return QStringLiteral("HCRAWIMUB");
     case 0x0108:

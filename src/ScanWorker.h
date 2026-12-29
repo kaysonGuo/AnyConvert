@@ -15,6 +15,7 @@ public:
     explicit ScanWorker(QString filePath,
                         bool convert,
                         QSet<quint16> selectedIds = {},
+                        QString outputFileName = {},
                         QObject* parent = nullptr);
     void cancel();
 
@@ -30,5 +31,6 @@ private:
     QString m_filePath;
     bool m_convert = false;
     QSet<quint16> m_selectedIds;
+    QString m_outputFileName;
     std::atomic_bool m_cancelled{false};
 };

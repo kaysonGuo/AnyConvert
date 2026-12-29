@@ -96,7 +96,11 @@ QByteArray makeInspvatzcbFrame()
     writeFloat(frame, 76, 45.6789F);
     writeFloat(frame, 80, 0.01123F);
     writeFloat(frame, 116, 0.12345F);
+    writeFloat(frame, 120, -0.23456F);
+    writeFloat(frame, 124, 0.34567F);
     writeFloat(frame, 128, 0.23456F);
+    writeFloat(frame, 132, -0.45678F);
+    writeFloat(frame, 136, 0.56789F);
     writeFloat(frame, 140, 4.5678F);
     writeFloat(frame, 144, 12.3456F);
     writeFloat(frame, 148, 23.4567F);
@@ -104,6 +108,10 @@ QByteArray makeInspvatzcbFrame()
     writeFloat(frame, 154, 1.26F);
     writeFloat(frame, 164, 2.34567F);
     writeFloat(frame, 172, 3.4567F);
+    writeFloat(frame, 176, -3.5678F);
+    writeFloat(frame, 180, 4.6789F);
+    writeFloat(frame, 184, 7.89123F);
+    writeFloat(frame, 196, 8.76543F);
     writeFloat(frame, 220, 4.56789F);
     writeFloat(frame, 236, 5.6789F);
     writeFloat(frame, 248, 6.7891F);
@@ -128,13 +136,15 @@ void detectsMultipleMessagesAndSkipsNoise()
     QByteArray input = QByteArray::fromHex("102030");
     input += makeFrame(0x0101, QByteArray::fromHex("112233"));
     input += QByteArray::fromHex("aacc484300000000000000000000000000000000000000000000");
+    input += makeFrame(0x0102, QByteArray::fromHex("aabb"));
     input += makeFrame(0x0107, QByteArray::fromHex("aabb"));
     input += makeFrame(0x0101, QByteArray::fromHex("55"));
 
     const std::atomic_bool cancelled{false};
     const hc::ScanResult result = scanBytes(input, cancelled);
-    require(result.completeFrames == 3, "Expected three complete HC frames.");
+    require(result.completeFrames == 4, "Expected four complete HC frames.");
     require(result.detectedIds.value(0x0101) == 2, "Expected two 0x0101 frames.");
+    require(result.detectedIds.value(0x0102) == 1, "Expected one 0x0102 frame.");
     require(result.detectedIds.value(0x0107) == 1, "Expected one 0x0107 frame.");
     require(result.truncatedFrames == 0, "Did not expect a truncated frame.");
 }
@@ -183,15 +193,23 @@ void convertsValidInspvatzcbFrame()
                 && body[10] == QStringLiteral("-1.24")
                 && body[11] == QStringLiteral("45.68")
                 && body[12] == QStringLiteral("0.011")
-                && body[21] == QStringLiteral("0.123")
-                && body[24] == QStringLiteral("0.235")
+                && body[21] == QStringLiteral("0.12345")
+                && body[22] == QStringLiteral("-0.23456")
+                && body[23] == QStringLiteral("0.34567")
+                && body[24] == QStringLiteral("0.23456")
+                && body[25] == QStringLiteral("-0.45678")
+                && body[26] == QStringLiteral("0.56789")
                 && body[27] == QStringLiteral("4.568")
                 && body[28] == QStringLiteral("12.346")
                 && body[29] == QStringLiteral("23.457")
                 && body[30] == QStringLiteral("A")
                 && body[31] == QStringLiteral("1.3")
                 && body[35] == QStringLiteral("2.3457")
-                && body[38] == QStringLiteral("3.457")
+                && body[38] == QStringLiteral("3.45670")
+                && body[39] == QStringLiteral("-3.56780")
+                && body[40] == QStringLiteral("4.67890")
+                && body[41] == QStringLiteral("7.89123")
+                && body[44] == QStringLiteral("8.76543")
                 && body[50] == QStringLiteral("4.5679")
                 && body[54] == QStringLiteral("5.679")
                 && body[57] == QStringLiteral("6.789"),
@@ -286,8 +304,17 @@ void convertsAllNewlySupportedProtocols()
     writeDouble(inspvat, 24, 284713.123456);
     writeDouble(inspvat, 32, 31.159604551);
     writeDouble(inspvat, 40, 121.178479901);
+    writeFloat(inspvat, 116, 1.23456F);
+    writeFloat(inspvat, 120, -2.34567F);
+    writeFloat(inspvat, 124, 3.45678F);
+    writeFloat(inspvat, 128, 4.56789F);
+    writeFloat(inspvat, 132, -5.67891F);
+    writeFloat(inspvat, 136, 6.78912F);
     writeU16(inspvat, 152, 0x000A);
     writeFloat(inspvat, 154, 1.26F);
+    writeFloat(inspvat, 172, 7.89123F);
+    writeFloat(inspvat, 176, -8.91234F);
+    writeFloat(inspvat, 180, 9.12345F);
     inspvat[184] = 1;
     inspvat[185] = 0x11;
     inspvat[186] = 0x22;
@@ -304,8 +331,17 @@ void convertsAllNewlySupportedProtocols()
     require(inspvatBody.size() == 45
                 && inspvatBody[1] == QStringLiteral("284713.123")
                 && inspvatBody[2] == QStringLiteral("31.15960455")
+                && inspvatBody[21] == QStringLiteral("1.23456")
+                && inspvatBody[22] == QStringLiteral("-2.34567")
+                && inspvatBody[23] == QStringLiteral("3.45678")
+                && inspvatBody[24] == QStringLiteral("4.56789")
+                && inspvatBody[25] == QStringLiteral("-5.67891")
+                && inspvatBody[26] == QStringLiteral("6.78912")
                 && inspvatBody[30] == QStringLiteral("A")
                 && inspvatBody[31] == QStringLiteral("1.3")
+                && inspvatBody[38] == QStringLiteral("7.89123")
+                && inspvatBody[39] == QStringLiteral("-8.91234")
+                && inspvatBody[40] == QStringLiteral("9.12345")
                 && inspvatBody.mid(42)
                        == QStringList{QStringLiteral("17"), QStringLiteral("34"),
                                       QStringLiteral("51")},
@@ -340,13 +376,16 @@ void convertsAllNewlySupportedProtocols()
                 QStringLiteral("16"), QStringLiteral("32"), QStringLiteral("48")},
             "HCRAWODOB scaled fields or byte arrays are incorrect.");
 
-    for (const auto entry : {std::pair<quint16, QString>{0x0107, QStringLiteral("HCRAWIMUA")},
-                             std::pair<quint16, QString>{0x0108, QStringLiteral("HCRAWIMUVA")}}) {
+    for (const auto entry : {
+             std::pair<quint16, QString>{0x0102, QStringLiteral("HCRAWIMUIA")},
+             std::pair<quint16, QString>{0x0107, QStringLiteral("HCRAWIMUA")},
+             std::pair<quint16, QString>{0x0108, QStringLiteral("HCRAWIMUVA")}}) {
         QByteArray imu = makeFrame(entry.first, QByteArray(42, '\0'));
         writeU16(imu, 22, 2400);
         writeDouble(imu, 24, 12345.6789);
         writeFloat(imu, 32, 1.23456F);
         writeFloat(imu, 44, -2.34567F);
+        writeFloat(imu, 56, 30.123456F);
         imu[60] = 0xA5;
         writeU16(imu, 61, static_cast<quint16>(-1234));
         imu[63] = 0x5A;
@@ -365,8 +404,9 @@ void convertsAllNewlySupportedProtocols()
                                         .split(QLatin1Char(','));
         require(imuBody.size() == 12
                     && imuBody[1] == QStringLiteral("12345.679")
-                    && imuBody[2] == QStringLiteral("1.235")
-                    && imuBody[5] == QStringLiteral("-2.346")
+                    && imuBody[2] == QStringLiteral("1.23456")
+                    && imuBody[5] == QStringLiteral("-2.34567")
+                    && imuBody[8] == QStringLiteral("30.123")
                     && imuBody[9] == QStringLiteral("165")
                     && imuBody[10] == QStringLiteral("-12.34")
                     && imuBody[11] == QStringLiteral("90"),

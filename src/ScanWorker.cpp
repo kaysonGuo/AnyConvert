@@ -14,11 +14,13 @@
 ScanWorker::ScanWorker(QString filePath,
                        bool convert,
                        QSet<quint16> selectedIds,
+                       QString outputFileName,
                        QObject* parent)
     : QThread(parent)
     , m_filePath(std::move(filePath))
     , m_convert(convert)
     , m_selectedIds(std::move(selectedIds))
+    , m_outputFileName(std::move(outputFileName))
 {
 }
 
@@ -37,9 +39,11 @@ void ScanWorker::run()
 
     try {
         const QFileInfo inputInfo(m_filePath);
-        const QString outputPath = inputInfo.dir().filePath(
-            inputInfo.completeBaseName() + QStringLiteral(".asc"));
-        if (m_convert && QFileInfo(outputPath).absoluteFilePath() == inputInfo.absoluteFilePath()) {
+        const QString outputPath = inputInfo.dir().filePath(m_outputFileName);
+        if (m_convert
+            && QString::compare(QFileInfo(outputPath).absoluteFilePath(),
+                                inputInfo.absoluteFilePath(),
+                                Qt::CaseInsensitive) == 0) {
             emit scanFailed(QStringLiteral("输出文件与输入文件相同，请选择非 ASC 格式的输入文件。"));
             return;
         }
