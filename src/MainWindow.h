@@ -56,7 +56,6 @@ private:
     QPushButton* m_convertButton = nullptr;
     QProgressBar* m_progressBar = nullptr;
     QLabel* m_statusLabel = nullptr;
-    QLabel* m_fileInfoLabel = nullptr;
     QTableWidget* m_resultsTable = nullptr;
     ScanWorker* m_worker = nullptr;
     bool m_hasScanResult = false;

@@ -36,7 +36,7 @@ QString formatSize(qint64 bytes)
     if (bytes < 1024 * 1024) {
         return QStringLiteral("%1 KB").arg(bytes / 1024.0, 0, 'f', 1);
     }
-    return QStringLiteral("%1 MB").arg(bytes / (1024.0 * 1024.0), 0, 'f', 1);
+    return QStringLiteral("%1 MB").arg(bytes / (1024.0 * 1024.0), 0, 'f', 2);
 }
 
 }
@@ -111,8 +111,10 @@ MainWindow::MainWindow(QWidget* parent)
     m_filePath->setPlaceholderText(QStringLiteral("将文件拖到此处，或点击浏览文件"));
     m_filePath->setClearButtonEnabled(true);
     m_filePath->setToolTip(QStringLiteral("拖入一个本地文件后将自动开始识别"));
+    m_filePath->setMinimumHeight(38);
     m_browseButton = new QPushButton(QStringLiteral("浏览文件"), fileCard);
     m_browseButton->setObjectName(QStringLiteral("secondaryButton"));
+    m_browseButton->setMinimumHeight(38);
     fileRow->addWidget(m_filePath, 1);
     fileRow->addWidget(m_browseButton);
     fileLayout->addLayout(fileRow);
@@ -120,17 +122,17 @@ MainWindow::MainWindow(QWidget* parent)
     auto* outputRow = new QHBoxLayout();
     outputRow->setSpacing(10);
     auto* outputLabel = new QLabel(QStringLiteral("输出文件名"), fileCard);
+    outputLabel->setObjectName(QStringLiteral("secondaryLabel"));
+    outputLabel->setAlignment(Qt::AlignCenter);
     m_outputFileName = new QLineEdit(fileCard);
     m_outputFileName->setPlaceholderText(QStringLiteral("默认使用源文件名.asc"));
     m_outputFileName->setToolTip(
         QStringLiteral("输出到源文件所在目录；未填写 .asc 后缀时会自动追加"));
+    m_outputFileName->setMinimumHeight(38);
     outputRow->addWidget(outputLabel);
     outputRow->addWidget(m_outputFileName, 1);
     fileLayout->addLayout(outputRow);
 
-    m_fileInfoLabel = new QLabel(QStringLiteral("尚未选择文件"), fileCard);
-    m_fileInfoLabel->setObjectName(QStringLiteral("mutedLabel"));
-    fileLayout->addWidget(m_fileInfoLabel);
     root->addWidget(fileCard);
 
     auto* progressCard = new QWidget(central);
@@ -181,29 +183,22 @@ MainWindow::MainWindow(QWidget* parent)
     m_resultsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_resultsTable->setShowGrid(false);
     m_resultsTable->setAlternatingRowColors(true);
-    m_resultsTable->setMinimumHeight(230);
+    m_resultsTable->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     root->addWidget(m_resultsTable, 1);
-
-    auto* footer = new QLabel(
-        QStringLiteral("HC Header：22 字节  ·  小端序  ·  识别 9 种消息 ID  ·  支持 7 种 ASC 转换及 CRC32 校验"),
-        central);
-    footer->setObjectName(QStringLiteral("footer"));
-    root->addWidget(footer);
 
     setCentralWidget(central);
     setStyleSheet(QStringLiteral(
         "QMainWindow, QWidget { background: #f4f6f8; color: #253142; font-family: 'Segoe UI'; font-size: 10pt; }"
         "QLabel#heading { font-size: 24pt; font-weight: 700; color: #182230; }"
-        "QLabel#mutedLabel, QLabel#footer { color: #687587; }"
+        "QLabel#mutedLabel { color: #687587; }"
         "QLabel#sectionTitle { font-size: 11pt; font-weight: 600; color: #2b3747; }"
-        "QLabel#footer { font-size: 9pt; padding-top: 3px; }"
         "QWidget#card { background: #ffffff; border: 1px solid #e1e6ec; border-radius: 10px; }"
         "QLineEdit { background: #ffffff; border: 1px solid #cbd4df; border-radius: 6px; padding: 10px; color: #253142; }"
         "QLineEdit:focus { border: 1px solid #25a98f; }"
         "QPushButton { border: 0; border-radius: 6px; padding: 10px 18px; font-weight: 600; }"
         "QPushButton#primaryButton { background: #25a98f; color: #ffffff; }"
         "QPushButton#primaryButton:hover { background: #218f7b; }"
-        "QPushButton#secondaryButton { background: #e8edf2; color: #344256; }"
+        "QPushButton#secondaryButton, QLabel#secondaryLabel { background: #e8edf2; color: #344256; border-radius: 6px; padding: 10px 18px; font-weight: 600; }"
         "QPushButton#secondaryButton:hover { background: #dce4eb; }"
         "QPushButton:disabled { background: #edf0f3; color: #9aa4b1; }"
         "QProgressBar { background: #edf1f5; border: 1px solid #d6dee7; border-radius: 5px; text-align: center; min-height: 18px; color: #344256; }"
@@ -216,13 +211,6 @@ MainWindow::MainWindow(QWidget* parent)
     connect(m_convertButton, &QPushButton::clicked, this, &MainWindow::startConversion);
     connect(m_filePath, &FileDropLineEdit::fileDropped, this, [this](const QString& path) {
         importFile(path);
-    });
-    connect(m_filePath, &QLineEdit::textChanged, this, [this](const QString& path) {
-        const QFileInfo info(path);
-        m_fileInfoLabel->setText(info.exists() && info.isFile()
-                                     ? QStringLiteral("%1  ·  %2")
-                                           .arg(info.fileName(), formatSize(info.size()))
-                                     : QStringLiteral("尚未选择有效文件"));
     });
 }
 
@@ -450,16 +438,15 @@ void MainWindow::showResults(const hc::ScanResult& result)
 
     if (result.cancelled) {
         m_statusLabel->setText(
-            QStringLiteral("已取消 · 已扫描 %1 条长度完整报文，%2 条残缺候选")
-                .arg(result.completeFrames)
-                .arg(result.truncatedFrames));
+            QStringLiteral("已取消：文件大小：%1")
+                .arg(formatSize(QFileInfo(m_filePath->text().trimmed()).size())));
         return;
     }
 
     m_progressBar->setValue(100);
-    m_statusLabel->setText(QStringLiteral("识别完成 · %1 条完整报文，%2 条残缺候选")
-                                   .arg(result.completeFrames)
-                                   .arg(result.truncatedFrames));
+    m_statusLabel->setText(
+        QStringLiteral("识别完成：文件大小：%1")
+            .arg(formatSize(QFileInfo(m_filePath->text().trimmed()).size())));
     m_convertButton->setEnabled(m_hasScanResult);
 }
 
