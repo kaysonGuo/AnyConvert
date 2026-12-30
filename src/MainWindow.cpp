@@ -274,7 +274,6 @@ void MainWindow::scanSelectedFile()
     m_statusLabel->setText(QStringLiteral("正在读取并识别文件…"));
     setBusy(true);
 
-    m_conversionRunning = false;
     m_worker = new ScanWorker(path, false, {}, {}, this);
     connect(m_worker, &ScanWorker::progressUpdated, this,
             [this](qint64 bytesRead, qint64 totalBytes) {
@@ -288,11 +287,7 @@ void MainWindow::scanSelectedFile()
                         .arg(formatSize(bytesRead), formatSize(totalBytes)));
             });
     connect(m_worker, &ScanWorker::scanCompleted, this, [this](const hc::ScanResult& result) {
-        if (m_conversionRunning) {
-            showConversionResults(result);
-        } else {
-            showResults(result);
-        }
+        showResults(result);
     });
     connect(m_worker, &ScanWorker::scanFailed, this, [this](const QString& message) {
         m_statusLabel->setText(QStringLiteral("导入失败"));
@@ -382,7 +377,6 @@ void MainWindow::startConversion()
 
     m_progressBar->setValue(0);
     m_statusLabel->setText(QStringLiteral("正在转换所选协议…"));
-    m_conversionRunning = true;
     setBusy(true);
 
     m_worker = new ScanWorker(
@@ -459,11 +453,10 @@ void MainWindow::showConversionResults(const hc::ScanResult& result)
 
     m_progressBar->setValue(100);
     m_statusLabel->setText(
-        QStringLiteral("完成 · 转换 %1 条，CRC 失败 %2 条，残缺候选 %3 条 · %4")
+        QStringLiteral("完成 · 转换 %1 条，CRC 失败 %2 条，残缺候选 %3 条")
                 .arg(result.convertedFrames)
                 .arg(result.checksumFailures)
-                .arg(result.truncatedFrames)
-                .arg(result.outputPath));
+                .arg(result.truncatedFrames));
 }
 
 void MainWindow::setBusy(bool busy)

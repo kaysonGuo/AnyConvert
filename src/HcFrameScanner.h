@@ -19,7 +19,6 @@ struct ScanResult {
     quint64 convertedFrames = 0;
     quint64 checksumFailures = 0;
     bool cancelled = false;
-    QString outputPath;
 };
 
 using ProgressCallback = std::function<void(qint64 bytesRead, qint64 totalBytes)>;

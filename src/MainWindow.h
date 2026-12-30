@@ -59,5 +59,4 @@ private:
     QTableWidget* m_resultsTable = nullptr;
     ScanWorker* m_worker = nullptr;
     bool m_hasScanResult = false;
-    bool m_conversionRunning = false;
 };

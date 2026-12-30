@@ -97,11 +97,7 @@ void ScanWorker::run()
             return;
         }
 
-        hc::ScanResult completedResult = result;
-        if (m_convert) {
-            completedResult.outputPath = outputPath;
-        }
-        emit scanCompleted(completedResult);
+        emit scanCompleted(result);
     } catch (const std::exception& exception) {
         emit scanFailed(QString::fromUtf8(exception.what()));
     }
